@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoSchedule AI - Smart Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Identity Services Library -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800 font-sans">
+
+    <header class="bg-indigo-700 p-4 text-white shadow-md">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                <i class="fas fa-graduation-cap"></i> AutoSchedule AI
+            </h1>
+            <div id="user-display" class="text-xs font-medium bg-indigo-800 px-3 py-1 rounded-full">
+                Status: Not Authorized
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto p-6">
+        <!-- Input Section -->
+        <section class="bg-white rounded-xl border border-gray-200 p-8 shadow-sm mb-8">
+            <h2 class="text-xl font-semibold mb-2 text-indigo-900">What's the goal?</h2>
+            <p class="text-sm text-gray-500 mb-6">Describe what you want to learn, and we will handle the scheduling.</p>
+            
+            <div class="space-y-4">
+                <input type="text" id="goal-input" 
+                    placeholder="e.g., Learn the basics of SQL in 4 days" 
+                    class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                <button onclick="generatePlan()" id="gen-btn"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-lg shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95">
+                    <i class="fas fa-brain"></i> Generate Study Plan
+                </button>
+            </div>
+        </section>
+
+        <!-- Loading View -->
+        <div id="loader" class="hidden py-16 text-center">
+            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent mb-4"></div>
+            <p class="text-gray-500 font-medium italic">Gemini is organizing your sessions...</p>
+        </div>
+
+        <!-- Plan Results -->
+        <section id="plan-section" class="hidden">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Your Personalized Plan</h2>
+            <div id="sessions-container" class="space-y-4 mb-8">
+                <!-- Cards injected here -->
+            </div>
+
+            <!-- Google Integration Box -->
+            <div class="p-8 bg-white rounded-2xl border-2 border-indigo-100 flex flex-col items-center shadow-lg">
+                <h3 class="text-lg font-bold text-indigo-900 mb-2">Final Step: Calendar Sync</h3>
+                <p class="text-sm text-gray-600 mb-6 text-center max-w-sm">You need to authorize our app to add these events to your Google Calendar.</p>
+                
+                <div class="flex flex-col items-center gap-4 w-full">
+                    <!-- Custom Authorization Button -->
+                    <button onclick="handleAuthClick()" id="auth-btn"
+                        class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-3 px-8 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all">
+                        <i class="fab fa-google text-red-500"></i> Authorize Calendar Access
+                    </button>
+
+                    <button onclick="syncToCalendar()" id="sync-btn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-calendar-plus"></i> Push to Google Calendar
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Simple Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center">
+            <div id="modal-icon" class="text-4xl mb-4 text-indigo-600"><i class="fas fa-info-circle"></i></div>
+            <h3 id="modal-title" class="font-bold text-xl mb-2"></h3>
+            <p id="modal-msg" class="text-gray-600 text-sm mb-8"></p>
+            <button onclick="closeModal()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition-colors">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin; // Uses the same port as the backend
+        let currentPlanData = null;
+        let userToken = null;
+        let tokenClient;
+
+        // Initialize Google Identity Services
+        window.onload = function () {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: '69948620136-g561nj9ts94dqq46mbsmrj7nuheqehqh.apps.googleusercontent.com', // MUST REPLACE THIS
+                scope: 'https://www.googleapis.com/auth/calendar.events',
+                callback: (response) => {
+                    if (response.error !== undefined) {
+                        showModal("Auth Error", "Google login failed. Check console for details.", "fa-times-circle");
+                        return;
+                    }
+                    userToken = response.access_token;
+                    document.getElementById('user-display').innerText = "Authorized ✅";
+                    document.getElementById('user-display').classList.replace('bg-indigo-800', 'bg-green-600');
+                    showModal("Success!", "Google Calendar access granted.", "fa-check-circle");
+                },
+            });
+        };
+
+        function handleAuthClick() {
+            // This triggers the real permission popup
+            tokenClient.requestAccessToken({prompt: 'consent'});
+        }
+
+        async function generatePlan() {
+            const goal = document.getElementById('goal-input').value.trim();
+            if (!goal) return showModal('Input Required', 'Tell the AI what you want to study.', 'fa-exclamation-triangle');
+
+            const btn = document.getElementById('gen-btn');
+            const loader = document.getElementById('loader');
+            const planSection = document.getElementById('plan-section');
+
+            btn.disabled = true;
+            loader.classList.remove('hidden');
+            planSection.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/generate-plan`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ goal })
+                });
+                const data = await response.json();
+                if (data.plan) {
+                    currentPlanData = data.plan;
+                    renderPlan(data.plan);
+                    planSection.classList.remove('hidden');
+                }
+            } catch (err) {
+                showModal('Server Error', 'Could not reach the backend. Is app.py running?', 'fa-plug');
+            } finally {
+                btn.disabled = false;
+                loader.classList.add('hidden');
+            }
+        }
+
+        function renderPlan(plan) {
+            const container = document.getElementById('sessions-container');
+            container.innerHTML = '';
+            plan.forEach((session, i) => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-start gap-4 transition-all hover:border-indigo-400";
+                card.innerHTML = `
+                    <div class="font-bold text-indigo-600 bg-indigo-50 w-8 h-8 rounded-lg flex items-center justify-center shrink-0">${i+1}</div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start mb-1">
+                            <h3 class="font-bold text-gray-900">${session.title}</h3>
+                            <span class="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-1 rounded border border-gray-100">${session.duration_minutes}m</span>
+                        </div>
+                        <p class="text-sm text-gray-500 leading-relaxed">${session.description}</p>
+                    </div>`;
+                container.appendChild(card);
+            });
+        }
+
+        async function syncToCalendar() {
+            if (!currentPlanData) return;
+            if (!userToken) return showModal("Authorization Required", "Please click the 'Authorize Calendar Access' button first.", "fa-lock");
+
+            showModal('Syncing...', 'Piping these sessions into your Google account.', 'fa-cloud-upload-alt');
+
+            try {
+                const response = await fetch(`${API_URL}/sync-calendar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        plan: currentPlanData,
+                        token: { "token": userToken } 
+                    })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showModal('Success!', result.message, 'fa-check-double');
+                } else {
+                    showModal('Sync Error', result.error || 'Failed to sync.', 'fa-times-circle');
+                }
+            } catch (err) {
+                showModal('Network Error', 'The backend server failed to process the request.', 'fa-wifi');
+            }
+        }
+
+        function showModal(title, msg, iconClass) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-msg').innerText = msg;
+            document.getElementById('modal-icon').innerHTML = `<i class="fas ${iconClass}"></i>`;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+    </script>
+</body>
+</html>
