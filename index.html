@@ -3,118 +3,167 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoSchedule AI - Smart Planner</title>
+    <title>AutoSchedule AI | Your Smart Study Guide</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- Google Identity Services Library -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Identity Services -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); }
+        .day-group:not(:last-child) { border-bottom: 2px dashed #e5e7eb; padding-bottom: 2rem; margin-bottom: 2rem; }
+        .step-locked { opacity: 0.5; pointer-events: none; filter: grayscale(1); }
+    </style>
 </head>
-<body class="bg-gray-50 min-h-screen text-gray-800 font-sans">
+<body class="bg-[#f8fafc] min-h-screen text-[#1e293b]">
 
-    <header class="bg-indigo-700 p-4 text-white shadow-md">
-        <div class="max-w-3xl mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
-                <i class="fas fa-graduation-cap"></i> AutoSchedule AI
-            </h1>
-            <div id="user-display" class="text-xs font-medium bg-indigo-800 px-3 py-1 rounded-full">
-                Status: Not Authorized
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-40 glass border-b border-gray-200">
+        <div class="max-w-4xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-xl text-white">
+                    <i class="fas fa-bolt text-lg"></i>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">
+                    AutoSchedule AI
+                </h1>
+            </div>
+            <div id="user-display" class="text-[10px] font-bold uppercase tracking-widest bg-gray-100 text-gray-500 px-3 py-1.5 rounded-full border border-gray-200 transition-all">
+                Offline Mode
             </div>
         </div>
-    </header>
+    </nav>
 
-    <main class="max-w-2xl mx-auto p-6">
-        <!-- Input Section -->
-        <section class="bg-white rounded-xl border border-gray-200 p-8 shadow-sm mb-8">
-            <h2 class="text-xl font-semibold mb-2 text-indigo-900">What's the goal?</h2>
-            <p class="text-sm text-gray-500 mb-6">Describe what you want to learn, and we will handle the scheduling.</p>
-            
-            <div class="space-y-4">
-                <input type="text" id="goal-input" 
-                    placeholder="e.g., Learn the basics of SQL in 4 days" 
-                    class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+    <main class="max-w-3xl mx-auto px-6 py-12">
+        <!-- Hero & Input -->
+        <header class="text-center mb-12">
+            <h2 class="text-4xl font-extrabold text-slate-900 mb-4 leading-tight">Plan your learning,<br/> <span class="text-indigo-600">without the stress.</span></h2>
+            <p class="text-slate-500 text-lg max-w-md mx-auto">Tell us what you want to learn and for how long. We'll handle the calendar math.</p>
+        </header>
+
+        <section class="bg-white rounded-[2rem] border border-gray-100 p-8 shadow-xl shadow-indigo-500/5 mb-10">
+            <div class="flex flex-col gap-5">
+                <div class="relative">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1 mb-2 block">Your Study Goal</label>
+                    <input type="text" id="goal-input" 
+                        placeholder="e.g., Master React hooks in 3 days" 
+                        class="w-full bg-slate-50 p-5 rounded-2xl border-2 border-transparent focus:border-indigo-500 focus:bg-white outline-none transition-all text-lg font-medium placeholder:text-slate-300">
+                </div>
                 <button onclick="generatePlan()" id="gen-btn"
-                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-lg shadow-md flex items-center justify-center gap-2 transition-transform active:scale-95">
-                    <i class="fas fa-brain"></i> Generate Study Plan
+                    class="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-5 px-6 rounded-2xl shadow-lg shadow-slate-200 transition-all flex items-center justify-center gap-3 group">
+                    <i class="fas fa-sparkles group-hover:rotate-12 transition-transform"></i> 
+                    <span>Generate Smart Plan</span>
                 </button>
             </div>
         </section>
 
-        <!-- Loading View -->
-        <div id="loader" class="hidden py-16 text-center">
-            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-indigo-600 border-t-transparent mb-4"></div>
-            <p class="text-gray-500 font-medium italic">Gemini is organizing your sessions...</p>
+        <!-- Loader -->
+        <div id="loader" class="hidden py-20 text-center animate-in fade-in zoom-in duration-300">
+            <div class="relative inline-block">
+                <div class="h-16 w-16 rounded-full border-4 border-slate-100 border-t-indigo-600 animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center">
+                    <i class="fas fa-brain text-indigo-600 animate-pulse"></i>
+                </div>
+            </div>
+            <p class="mt-6 text-slate-400 font-bold uppercase tracking-tighter text-sm">Gemini is building your path...</p>
         </div>
 
-        <!-- Plan Results -->
-        <section id="plan-section" class="hidden">
-            <h2 class="text-2xl font-bold text-gray-900 mb-6">Your Personalized Plan</h2>
-            <div id="sessions-container" class="space-y-4 mb-8">
-                <!-- Cards injected here -->
+        <!-- Plan Section -->
+        <section id="plan-section" class="hidden space-y-8 animate-in slide-in-from-bottom-10 duration-700">
+            <div class="flex items-center gap-4 mb-8">
+                <div class="h-px bg-slate-200 flex-1"></div>
+                <span class="text-xs font-black text-slate-400 uppercase tracking-widest">Your Generated Roadmap</span>
+                <div class="h-px bg-slate-200 flex-1"></div>
             </div>
 
-            <!-- Google Integration Box -->
-            <div class="p-8 bg-white rounded-2xl border-2 border-indigo-100 flex flex-col items-center shadow-lg">
-                <h3 class="text-lg font-bold text-indigo-900 mb-2">Final Step: Calendar Sync</h3>
-                <p class="text-sm text-gray-600 mb-6 text-center max-w-sm">You need to authorize our app to add these events to your Google Calendar.</p>
-                
-                <div class="flex flex-col items-center gap-4 w-full">
-                    <!-- Custom Authorization Button -->
-                    <button onclick="handleAuthClick()" id="auth-btn"
-                        class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-3 px-8 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-all">
-                        <i class="fab fa-google text-red-500"></i> Authorize Calendar Access
-                    </button>
+            <div id="sessions-container" class="space-y-12">
+                <!-- Days will be grouped here -->
+            </div>
 
-                    <button onclick="syncToCalendar()" id="sync-btn"
-                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow transition-all flex items-center justify-center gap-2">
-                        <i class="fas fa-calendar-plus"></i> Push to Google Calendar
-                    </button>
+            <!-- Action Center -->
+            <div class="mt-16 bg-gradient-to-br from-indigo-50 to-white p-10 rounded-[2.5rem] border border-indigo-100 flex flex-col items-center shadow-inner">
+                <div class="bg-white p-3 rounded-2xl shadow-sm mb-6">
+                    <i class="fab fa-google text-2xl text-indigo-600"></i>
                 </div>
+                <h3 class="text-2xl font-extrabold text-slate-900 mb-2">Ready to lock it in?</h3>
+                <p class="text-slate-500 text-center mb-8 max-w-xs leading-relaxed">Follow the steps below to push these blocks to your Google Calendar.</p>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full max-w-md">
+                    <!-- Step 1: Login -->
+                    <div class="flex flex-col gap-2">
+                        <span class="text-[10px] font-black text-indigo-600 uppercase tracking-widest text-center">Step 1</span>
+                        <button onclick="handleAuthClick()" id="auth-btn"
+                            class="w-full bg-white border-2 border-indigo-200 text-slate-700 hover:border-indigo-500 font-bold py-4 px-4 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2">
+                            <i class="fab fa-google text-red-500"></i>
+                            <span id="auth-text">Connect Account</span>
+                        </button>
+                    </div>
+
+                    <!-- Step 2: Sync -->
+                    <div id="sync-wrapper" class="flex flex-col gap-2 step-locked">
+                        <span class="text-[10px] font-black text-indigo-600 uppercase tracking-widest text-center">Step 2</span>
+                        <button onclick="syncToCalendar()" id="sync-btn"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-4 rounded-2xl shadow-lg shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-calendar-check"></i>
+                            <span>Sync Plan</span>
+                        </button>
+                    </div>
+                </div>
+                <p id="sync-hint" class="text-[10px] text-slate-400 mt-4 italic font-medium">Please connect your Google account to enable syncing.</p>
             </div>
         </section>
     </main>
 
-    <!-- Simple Modal -->
-    <div id="modal" class="hidden fixed inset-0 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center">
-            <div id="modal-icon" class="text-4xl mb-4 text-indigo-600"><i class="fas fa-info-circle"></i></div>
-            <h3 id="modal-title" class="font-bold text-xl mb-2"></h3>
-            <p id="modal-msg" class="text-gray-600 text-sm mb-8"></p>
-            <button onclick="closeModal()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition-colors">Continue</button>
+    <!-- Custom Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-6 z-50">
+        <div class="bg-white rounded-[2rem] p-10 max-w-sm w-full shadow-2xl text-center border border-white">
+            <div id="modal-icon-bg" class="w-20 h-20 bg-indigo-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                <i id="modal-icon" class="fas fa-info-circle text-3xl text-indigo-600"></i>
+            </div>
+            <h3 id="modal-title" class="font-extrabold text-2xl mb-2 text-slate-900"></h3>
+            <p id="modal-msg" class="text-slate-500 text-sm mb-8 leading-relaxed"></p>
+            <button onclick="closeModal()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-indigo-600 transition-colors">Got it</button>
         </div>
     </div>
 
     <script>
-        const API_URL = window.location.origin; // Uses the same port as the backend
+        const API_URL = window.location.origin;
         let currentPlanData = null;
         let userToken = null;
         let tokenClient;
 
-        // Initialize Google Identity Services
         window.onload = function () {
             tokenClient = google.accounts.oauth2.initTokenClient({
-                client_id: '69948620136-g561nj9ts94dqq46mbsmrj7nuheqehqh.apps.googleusercontent.com', // MUST REPLACE THIS
+                client_id: '69948620136-g561nj9ts94dqq46mbsmrj7nuheqehqh.apps.googleusercontent.com',
                 scope: 'https://www.googleapis.com/auth/calendar.events',
                 callback: (response) => {
-                    if (response.error !== undefined) {
-                        showModal("Auth Error", "Google login failed. Check console for details.", "fa-times-circle");
-                        return;
-                    }
+                    if (response.error !== undefined) return;
                     userToken = response.access_token;
-                    document.getElementById('user-display').innerText = "Authorized ✅";
-                    document.getElementById('user-display').classList.replace('bg-indigo-800', 'bg-green-600');
-                    showModal("Success!", "Google Calendar access granted.", "fa-check-circle");
+                    
+                    // Update UI State after successful login
+                    document.getElementById('user-display').innerText = "CONNECTED ✅";
+                    document.getElementById('user-display').classList.replace('bg-gray-100', 'bg-green-100');
+                    document.getElementById('user-display').classList.replace('text-gray-500', 'text-green-600');
+                    document.getElementById('auth-text').innerText = "Linked!";
+                    document.getElementById('auth-btn').classList.replace('border-indigo-200', 'border-green-500');
+                    
+                    // Unlock Sync Button
+                    document.getElementById('sync-wrapper').classList.remove('step-locked');
+                    document.getElementById('sync-hint').classList.add('hidden');
+                    
+                    showModal("Access Granted", "Account linked successfully. You're ready to sync your plan!", "fa-check-circle");
                 },
             });
         };
 
         function handleAuthClick() {
-            // This triggers the real permission popup
             tokenClient.requestAccessToken({prompt: 'consent'});
         }
 
         async function generatePlan() {
             const goal = document.getElementById('goal-input').value.trim();
-            if (!goal) return showModal('Input Required', 'Tell the AI what you want to study.', 'fa-exclamation-triangle');
+            if (!goal) return showModal('Hold up!', 'Tell us what you want to study first.', 'fa-hand-point-up');
 
             const btn = document.getElementById('gen-btn');
             const loader = document.getElementById('loader');
@@ -137,37 +186,58 @@
                     planSection.classList.remove('hidden');
                 }
             } catch (err) {
-                showModal('Server Error', 'Could not reach the backend. Is app.py running?', 'fa-plug');
+                showModal('Connection Lost', 'Could not reach the backend. Check if app.py is running.', 'fa-plug');
             } finally {
                 btn.disabled = false;
                 loader.classList.add('hidden');
+                window.scrollTo({ top: planSection.offsetTop - 100, behavior: 'smooth' });
             }
         }
 
         function renderPlan(plan) {
             const container = document.getElementById('sessions-container');
             container.innerHTML = '';
-            plan.forEach((session, i) => {
-                const card = document.createElement('div');
-                card.className = "bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-start gap-4 transition-all hover:border-indigo-400";
-                card.innerHTML = `
-                    <div class="font-bold text-indigo-600 bg-indigo-50 w-8 h-8 rounded-lg flex items-center justify-center shrink-0">${i+1}</div>
-                    <div class="flex-1">
-                        <div class="flex justify-between items-start mb-1">
-                            <h3 class="font-bold text-gray-900">${session.title}</h3>
-                            <span class="text-[10px] font-bold text-gray-400 bg-gray-50 px-2 py-1 rounded border border-gray-100">${session.duration_minutes}m</span>
-                        </div>
-                        <p class="text-sm text-gray-500 leading-relaxed">${session.description}</p>
-                    </div>`;
-                container.appendChild(card);
+            
+            const groups = {};
+            plan.forEach(s => {
+                const d = s.day_number || 1;
+                if (!groups[d]) groups[d] = [];
+                groups[d].push(s);
+            });
+
+            Object.keys(groups).sort().forEach(day => {
+                const dayDiv = document.createElement('div');
+                dayDiv.className = "day-group animate-in slide-in-from-left-4 duration-500";
+                dayDiv.innerHTML = `
+                    <div class="flex items-center gap-4 mb-6">
+                        <span class="bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-lg shadow-md shadow-indigo-100">Day ${day}</span>
+                        <div class="h-0.5 bg-indigo-50 flex-1"></div>
+                    </div>
+                    <div class="grid gap-4">
+                        ${groups[day].map(session => `
+                            <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all group">
+                                <div class="flex justify-between items-start gap-4">
+                                    <div class="flex-1">
+                                        <h3 class="font-bold text-slate-800 text-lg mb-1 group-hover:text-indigo-600 transition-colors">${session.title}</h3>
+                                        <p class="text-slate-500 text-sm leading-relaxed">${session.description}</p>
+                                    </div>
+                                    <div class="text-[10px] font-black text-slate-400 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 shrink-0">
+                                        ${session.duration_minutes} MINS
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(dayDiv);
             });
         }
 
         async function syncToCalendar() {
             if (!currentPlanData) return;
-            if (!userToken) return showModal("Authorization Required", "Please click the 'Authorize Calendar Access' button first.", "fa-lock");
+            if (!userToken) return showModal("Wait a sec", "Please connect your Google account in Step 1 first.", "fa-lock");
 
-            showModal('Syncing...', 'Piping these sessions into your Google account.', 'fa-cloud-upload-alt');
+            showModal('Syncing...', 'Adding your study blocks to Google Calendar.', 'fa-cloud-arrow-up');
 
             try {
                 const response = await fetch(`${API_URL}/sync-calendar`, {
@@ -180,19 +250,19 @@
                 });
                 const result = await response.json();
                 if (response.ok) {
-                    showModal('Success!', result.message, 'fa-check-double');
+                    showModal('All Done!', result.message, 'fa-calendar-check');
                 } else {
-                    showModal('Sync Error', result.error || 'Failed to sync.', 'fa-times-circle');
+                    showModal('Sync Failed', result.error || 'Something went wrong.', 'fa-circle-xmark');
                 }
             } catch (err) {
-                showModal('Network Error', 'The backend server failed to process the request.', 'fa-wifi');
+                showModal('Network Error', 'The server is unreachable.', 'fa-wifi');
             }
         }
 
         function showModal(title, msg, iconClass) {
             document.getElementById('modal-title').innerText = title;
             document.getElementById('modal-msg').innerText = msg;
-            document.getElementById('modal-icon').innerHTML = `<i class="fas ${iconClass}"></i>`;
+            document.getElementById('modal-icon').className = `fas ${iconClass} text-3xl text-indigo-600`;
             document.getElementById('modal').classList.remove('hidden');
         }
 
