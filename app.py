@@ -11,7 +11,7 @@ app = Flask(__name__, static_folder='.')
 CORS(app)
 
 # --- Configuration ---
-GEMINI_API_KEY = "AIzaSyAT3z6cQPhZDJjlyYI4bliXexzuwWNBZiw"
+GEMINI_API_KEY = "--"
 GEMINI_URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key={GEMINI_API_KEY}"
 
 
@@ -183,3 +183,4 @@ def handle_sync():
 if __name__ == '__main__':
     print("\n🚀 AutoSchedule AI is live and efficient!")
     app.run(host='0.0.0.0', port=5000, debug=True)
+
